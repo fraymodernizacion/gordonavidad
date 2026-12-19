@@ -49,9 +49,10 @@ function validarReceptor(receptor, permiteSinEntrega = false) {
 
 export function altaDirigente(datos, { nombre, dni, circuito }) {
   nombre = validarNombre(nombre, "Nombre y apellido del dirigente");
-  dni = validarDni(dni);
+  dni = String(dni ?? "").trim();
+  if (dni) dni = validarDni(dni);
   if (!circuitos.some((c) => c.nombre === circuito)) throw new Error("Seleccioná un circuito válido.");
-  if (datos.dirigentes.some((d) => d.circuito === circuito && limpiarDni(d.dni) === dni)) {
+  if (dni && datos.dirigentes.some((d) => d.circuito === circuito && limpiarDni(d.dni) === dni)) {
     throw new Error("Ese DNI ya está registrado en el circuito.");
   }
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
