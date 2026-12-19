@@ -244,10 +244,13 @@ function mensajeVacio(texto) {
   return mensaje;
 }
 
-function mostrarHistorial() {
+function mostrarHistorial(datos) {
   el("total-puesto").textContent = "· " + historialPuesto.length;
-  const hora = new Intl.DateTimeFormat("es-AR", { timeStyle: "medium" });
+  const fechaHora = new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "medium" });
+  const dirigentes = new Map(datos.dirigentes.map((d) => [d.id, d.nombre]));
   const filas = historialPuesto.map((r) => {
+    const bono = datos.bonos[r.numero];
+    const receptor = bono?.estado === "rendido" && r.estado !== "Revertido" ? bono.receptor : null;
     const editar = document.createElement("button");
     editar.type = "button";
     editar.className = "enlace-estadistica";
@@ -259,11 +262,15 @@ function mostrarHistorial() {
       try { await abrirEdicion(r.numero); } catch (error) { avisar(error.message, true); }
       finally { trabajo = false; }
     });
-    return [hora.format(new Date(r.fecha)), folio(r.numero), r.circuito, r.entrego, r.estado || "Cargado",
+    return [fechaHora.format(new Date(r.fecha)), folio(r.numero), r.circuito, receptor?.nombre || "—",
+      receptor?.dni || "—", receptor?.domicilio || "—", receptor?.telefono || "—",
+      r.estado === "Revertido" ? "—" : dirigentes.get(bono?.dirigenteId) || "Sin asignar",
+      receptor?.entrego || r.entrego || "—", r.estado || "Cargado",
       r.estado === "Revertido" ? "—" : editar];
   });
   el("historial-puesto").replaceChildren(filas.length ?
-    tablaResumen(["Hora", "Cupón", "Circuito", "Entregó el número", "Estado", ""], filas) : mensajeVacio("Todavía no guardaste cupones en este puesto."));
+    tablaResumen(["Fecha y hora", "Cupón", "Circuito", "Nombre y apellido", "DNI", "Domicilio", "Teléfono",
+      "Dirigente asignado", "Entregó el número", "Estado", "Acción"], filas) : mensajeVacio("Todavía no guardaste cupones en este puesto."));
 }
 
 async function abrirEdicion(numero) {
@@ -404,7 +411,7 @@ async function conectar() {
   el("conexion").textContent = operador;
   el("cambiar-operador").hidden = false;
   padron(datos);
-  mostrarHistorial();
+  mostrarHistorial(datos);
   mostrar("carga");
 }
 
@@ -553,7 +560,7 @@ document.addEventListener("submit", async (evento) => {
         if (edicion) historialPuesto = historialPuesto.filter((r) => r.numero !== numero);
         historialPuesto.unshift(entrada);
         try { sessionStorage.setItem(historialClave(), JSON.stringify(historialPuesto)); } catch {}
-        mostrarHistorial();
+        mostrarHistorial(guardado);
         reiniciarCarga();
         avisar("Cupón " + folio(numero) + (edicion ? (revertir ? " · registro revertido." : " · corrección guardada.")
           : (devolucion ? " registrado como devuelto." : " guardado. Listo para el siguiente.")));

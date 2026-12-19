@@ -44,7 +44,10 @@ label { display: grid; gap: 4px; font-weight: 650; min-width: 0; }
 #resultados-entrego [role="option"] { padding: 9px 10px; cursor: pointer; overflow-wrap: anywhere; }
 #resultados-entrego [role="option"]:hover, #resultados-entrego [aria-selected="true"] { background: var(--azul-claro); }
 .historial-puesto { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--linea); }
-.historial-puesto .tabla-desplazable { max-height: 230px; }
+.historial-puesto .tabla-desplazable { max-height: 360px; }
+.historial-puesto table { min-width: 1050px; }
+.historial-puesto td { overflow-wrap: anywhere; }
+.historial-puesto th { white-space: nowrap; }
 .tabla-desplazable { overflow: auto; }
 .historial-puesto th { position: sticky; top: 0; }
 .filtros-estadisticas { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 18px; }
