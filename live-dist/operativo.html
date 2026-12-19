@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gran Gordo · Operativo de carga</title>
+  <link rel="stylesheet" href="/operativo.css">
+  <script type="module" src="/operativo.js"></script>
+</head>
+<body>
+  <header><strong>Gran Gordo de Navidad</strong><nav hidden>
+    <button type="button" data-tab="carga">Cargar cupones</button>
+    <button type="button" data-tab="dirigentes">Dirigentes</button>
+    <button type="button" data-tab="estadisticas">Estadísticas</button>
+  </nav><span id="conexion"></span><button id="cambiar-operador" class="secundario" type="button" hidden>Cambiar operador</button></header>
+  <main>
+    <form id="acceso"><h1>Operativo de carga</h1>
+      <label>Nombre y apellido<input name="operador" autocomplete="name" maxlength="120" required autofocus></label>
+      <button>Iniciar carga</button>
+    </form>
+    <section id="carga" hidden>
+      <h1 id="titulo-carga">Cargar cupón</h1>
+      <div class="modo-carga" role="group" aria-label="Modo de carga">
+        <button type="button" class="secundario" data-modo-carga="rendido" aria-pressed="true">Cargar talón</button>
+        <button type="button" class="secundario" data-modo-carga="devuelto" aria-pressed="false">Devoluciones rápidas</button>
+      </div>
+      <form id="talon">
+        <div class="buscar">
+          <label>Número de cupón<input id="numero" name="numero" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" placeholder="0000" required autocomplete="off" aria-describedby="identidad"></label>
+          <div id="identidad" role="status"></div>
+        </div>
+        <label id="campo-estado-edicion" hidden>Acción<select id="estado-edicion"><option value="rendido">Guardar datos del talón</option><option value="devuelto">Marcar como devuelto</option><option value="revertir">Deshacer el registro</option></select></label>
+        <fieldset id="campos-receptor" class="campos" aria-label="Datos del receptor">
+          <label>Nombre y apellido<input name="nombre" maxlength="120" required autocomplete="off"></label>
+          <label>DNI<input name="dni" inputmode="numeric" pattern="[0-9]{7,8}" maxlength="8" required autocomplete="off"></label>
+          <label>Domicilio<input name="domicilio" maxlength="180" required autocomplete="off"></label>
+          <label>Teléfono<input name="telefono" type="tel" inputmode="numeric" pattern="[0-9]{7,15}" maxlength="15" required autocomplete="off"></label>
+        </fieldset>
+          <div class="selector-entrega">
+            <label for="buscar-entrego" id="etiqueta-entrego">Entregó el número</label>
+            <input id="buscar-entrego" type="search" placeholder="Nombre o DNI" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="resultados-entrego">
+            <input type="hidden" name="entrego">
+            <div id="resultados-entrego" role="listbox" aria-label="Dirigentes" hidden></div>
+          </div>
+        <label id="campo-motivo" hidden>Motivo de la corrección<input name="motivo" minlength="3" maxlength="240" disabled required></label>
+        <div class="acciones"><button type="button" id="cancelar" class="secundario">Cancelar</button><button id="guardar-cupon" type="submit">Guardar cupón</button></div>
+      </form>
+      <section class="historial-puesto" aria-labelledby="titulo-historial">
+        <div class="historial-cabecera">
+          <h2 id="titulo-historial">Cargas de este puesto <span id="total-puesto"></span></h2>
+          <form id="buscar-edicion" class="buscar-edicion">
+            <label>Número para editar<input name="numero" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" placeholder="0000" required autocomplete="off"></label>
+            <button class="secundario">Abrir cupón</button>
+          </form>
+        </div>
+        <div id="historial-puesto"></div>
+      </section>
+    </section>
+    <section id="dirigentes" hidden>
+      <h1>Dirigentes</h1>
+      <div class="gestion">
+        <form id="alta"><h2>Alta de dirigente</h2>
+          <label>Nombre y apellido<input name="nombre" maxlength="120" required></label>
+          <label>DNI<input name="dni" inputmode="numeric" pattern="[0-9]{7,8}" maxlength="8" required></label>
+          <label>Circuito<select name="circuito"><option>Norte</option><option>Centro</option><option>Sur</option></select></label>
+          <button>Registrar dirigente</button>
+        </form>
+        <form id="asignar"><h2>Asignar cupones</h2>
+          <label>Dirigente<select name="dirigente" required></select></label>
+          <label>Asignación<select name="modo"><option value="rango">Rango de cupones</option><option value="individual">Un solo cupón</option></select></label>
+          <div class="campos">
+            <label><span id="etiqueta-desde">Desde</span><input name="desde" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" required></label>
+            <label id="campo-hasta">Hasta<input name="hasta" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" required></label>
+          </div>
+          <label class="casilla"><input type="checkbox" name="reserva"> Autorizar reserva</label>
+          <button id="asignar-boton">Asignar rango</button>
+        </form>
+      </div>
+      <h2>Dirigentes registrados</h2>
+      <div id="padron"></div>
+      <details><summary>Importar registros anteriores</summary>
+        <p>Usá los datos guardados en este navegador o un respaldo JSON del sistema anterior.</p>
+        <form id="importar"><label>Respaldo JSON (opcional)<input type="file" name="archivo" accept=".json,application/json"></label>
+          <button>Importar registros</button>
+        </form>
+      </details>
+    </section>
+    <section id="estadisticas" hidden>
+      <h1>Estadísticas</h1>
+      <div class="filtros-estadisticas">
+        <label>Circuito<select id="estadisticas-circuito"><option value="">Todos</option><option>Norte</option><option>Centro</option><option>Sur</option></select></label>
+        <button type="button" id="actualizar-estadisticas">Actualizar datos</button>
+        <span id="hora-estadisticas" role="status"></span>
+      </div>
+      <div id="resumen-estadisticas"></div>
+      <section id="detalle-estadisticas" hidden></section>
+    </section>
+    <div id="aviso" role="status" aria-live="polite"></div>
+  </main>
+</body>
+</html>

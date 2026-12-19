@@ -1,0 +1,102 @@
+:root {
+  --fondo: #f5f7fa;
+  --papel: #fff;
+  --texto: #202638;
+  --azul: #2149ae;
+  --azul-oscuro: #173580;
+  --azul-claro: #e7efff;
+  --borde: #8e9bb1;
+  --linea: #d2dae7;
+  --ambar: #754100;
+  --ambar-claro: #fff0ce;
+  --error: #a02034;
+  --exito: #136149;
+  font-family: system-ui, sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px max(20px, calc((100vw - 1400px) / 2)); color: var(--azul-oscuro); background: var(--papel); border-bottom: 1px solid var(--linea); }
+nav { display: flex; gap: 8px; } header span { margin-left: auto; font-size: .875rem; }
+nav button { min-height: 38px; background: transparent; color: var(--azul-oscuro); border: 1px solid var(--linea); }
+nav button[aria-current="page"] { background: var(--azul); color: var(--papel); }
+main { max-width: 1400px; margin: auto; padding: 18px 24px; }
+h1 { font-size: 2rem; margin: 0 0 16px; } h2 { margin: 0 0 10px; font-size: 1.2rem; }
+button, input, select { font: inherit; }
+button { background: var(--azul); border: 1px solid transparent; border-radius: 6px; color: var(--papel); padding: 8px 16px; min-height: 48px; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: .58; cursor: wait; }
+.secundario { background: var(--papel); color: var(--azul-oscuro); border-color: var(--borde); }
+input, select { width: 100%; border: 1px solid var(--borde); background: var(--papel); color: inherit; border-radius: 6px; min-height: 54px; padding: 8px 12px; font-size: 1.15rem; }
+label { display: grid; gap: 4px; font-weight: 650; min-width: 0; }
+:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+.buscar { display: flex; align-items: end; gap: 12px; margin-bottom: 14px; }
+#numero { width: min(100%, 220px); }
+.buscar button { min-height: 62px; }
+#talon { padding: 16px 0; border-top: 1px solid var(--linea); }
+#identidad { padding-bottom: 9px; font-weight: 650; overflow-wrap: anywhere; }
+#identidad.error { color: var(--error); }
+.campos, .gestion { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 16px; }
+.selector-entrega { position: relative; grid-column: 1 / -1; }
+.selector-entrega label { margin-bottom: 4px; }
+#resultados-entrego { position: absolute; z-index: 2; top: 100%; left: 0; right: 0; max-height: 220px; overflow: auto; padding: 4px; background: var(--papel); border: 1px solid var(--borde); border-radius: 6px; box-shadow: 0 5px 16px #20263825; }
+#resultados-entrego [role="option"] { padding: 9px 10px; cursor: pointer; overflow-wrap: anywhere; }
+#resultados-entrego [role="option"]:hover, #resultados-entrego [aria-selected="true"] { background: var(--azul-claro); }
+.historial-puesto { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--linea); }
+.historial-puesto .tabla-desplazable { max-height: 230px; }
+.tabla-desplazable { overflow: auto; }
+.historial-puesto th { position: sticky; top: 0; }
+.filtros-estadisticas { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 18px; }
+.filtros-estadisticas label { min-width: 160px; }
+#resumen-estadisticas .tabla-desplazable { margin-bottom: 18px; }
+@media (max-width: 580px) { nav { flex-wrap: wrap; } }
+.acciones { display: flex; justify-content: end; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.acciones button:last-child { min-width: 180px; }
+.gestion { margin-bottom: 20px; }
+.gestion form, #acceso, #importar { display: grid; gap: 10px; align-content: start; }
+#acceso, #importar { max-width: 460px; }
+.casilla { display: flex; align-items: center; } .casilla input { width: 18px; min-height: 18px; }
+#padron { overflow-x: auto; } table { width: 100%; border-collapse: collapse; background: var(--papel); text-align: left; }
+td, th { border-bottom: 1px solid var(--linea); padding: 9px 12px; } th { background: var(--azul-claro); }
+details { margin-top: 14px; } summary { cursor: pointer; }
+#aviso:not(:empty) { position: fixed; bottom: 14px; right: 14px; max-width: min(520px,calc(100% - 28px)); padding: 12px 16px; color: var(--papel); background: var(--exito); border-radius: 6px; white-space: pre-line; }
+#aviso.error { background: var(--error); }
+@media (max-width: 580px) { .campos,.gestion { grid-template-columns: minmax(0,1fr); } main { padding: 14px; } }
+.modo-carga { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.modo-carga [aria-pressed="true"] { background: var(--azul-claro); border-color: var(--azul); }
+.modo-carga [data-modo-carga="devuelto"][aria-pressed="true"] { background: var(--ambar-claro); border-color: var(--ambar); color: var(--ambar); }
+.modo-carga:has([data-modo-carga="devuelto"][aria-pressed="true"]) + #talon #guardar-cupon { background: var(--ambar); }
+#campos-receptor { min-width: 0; border: 0; padding: 0; margin: 0; }
+#campo-motivo, #detalle-estadisticas { margin-top: 16px; }
+#corregir-ultima { margin-bottom: 10px; }
+.enlace-estadistica { min-height: 32px; padding: 3px 9px; background: var(--azul-claro); color: var(--azul-oscuro); text-decoration: underline; }
+#detalle-estadisticas .tabla-desplazable { max-height: 360px; }
+.historial-cabecera, .buscar-edicion { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+.historial-cabecera { justify-content: space-between; margin-bottom: 12px; }
+.historial-cabecera h2 { margin: 0; }
+.buscar-edicion input { width: 110px; min-height: 42px; }
+.buscar-edicion button { min-height: 42px; }
+#campo-estado-edicion { max-width: 380px; margin-bottom: 14px; }
+#titulo-carga { overflow-wrap: anywhere; }
+#aviso { pointer-events: none; z-index: 4; }
+
+#talon { --tamano-escritura: 2.6rem; }
+#talon input:not([type="hidden"]) {
+  min-width: 0;
+  min-height: 66px;
+  font-size: var(--tamano-escritura);
+  line-height: 1.15;
+  font-weight: 700;
+}
+#talon input::placeholder { font-size: 1rem; font-weight: 500; }
+#talon #numero::placeholder { font-size: inherit; font-weight: inherit; }
+#talon input[inputmode="numeric"] { font-variant-numeric: tabular-nums; }
+#talon #numero { font-weight: 800; }
+#campos-receptor { grid-template-columns: minmax(0, 1fr) minmax(27rem, .65fr); }
+#talon .selector-entrega { margin-top: 12px; }
+#identidad:empty { display: none; }
+@media (max-width: 860px) {
+  #campos-receptor { grid-template-columns: minmax(0, 1fr); }
+  #talon .buscar { flex-wrap: wrap; }
+}
