@@ -5,23 +5,10 @@
   "type": "module",
   "scripts": {
     "start": "node deploy/hostinger.cjs",
-    "dev": "vite",
-    "build": "node --check deploy/hostinger.cjs && node --check live-dist/operativo.js && node --check live-dist/gordo-model.js",
-    "build:bingo": "vite build",
-    "preview": "vite preview"
+    "build": "node --check deploy/hostinger.cjs && node --check live-dist/operativo.js && node --check live-dist/gordo-model.js"
   },
   "dependencies": {
     "express": "^5.1.0",
-    "mysql2": "^3.15.0",
-    "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^5.4.11",
-    "react": "latest",
-    "react-dom": "latest",
-    "lucide-react": "latest"
-  },
-  "devDependencies": {
-    "tailwindcss": "^3.4.17",
-    "postcss": "latest",
-    "autoprefixer": "latest"
+    "mysql2": "^3.15.0"
   }
 }
