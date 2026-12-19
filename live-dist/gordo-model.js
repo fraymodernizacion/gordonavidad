@@ -107,13 +107,12 @@ export function estadisticasCircuitos(datos) {
   for (const d of porId.values()) porCircuito.get(d.circuito)?.dirigentes.push(d);
   for (const [numero, b] of Object.entries(datos.bonos)) {
     const d = porId.get(b.dirigenteId);
+    const c = porCircuito.get(ficha(datos, +numero).circuito);
     if (!d) {
-      const c = porCircuito.get(ficha(datos, +numero).circuito);
       if (b.estado === "rendido") c.rendidosSinAsignar++;
       if (b.estado === "devuelto") c.devueltosSinAsignar++;
       continue;
     }
-    const c = porCircuito.get(d.circuito);
     if (+numero > 5500) c.reservaRetirada++;
     else c.primeraRetirada++;
     if (b.estado === "pendiente") {
@@ -202,9 +201,10 @@ export function asignar(datos, dirigenteId, desde, hasta, confirmaReserva) {
   return registrar(datos, bonos, "Entrega de bonos", dirigente, [inicio, fin]);
 }
 
-function dirigenteDeCupon(datos, bono, id) {
+function dirigenteDeCupon(datos, bono, id, mismoCircuito = true) {
   const dirigente = datos.dirigentes.find((d) => d.id === id);
-  if (!dirigente || dirigente.circuito !== bono.circuito) throw new Error("Elegí un dirigente del circuito " + bono.circuito + ".");
+  if (!dirigente) throw new Error("Seleccioná un dirigente registrado.");
+  if (mismoCircuito && dirigente.circuito !== bono.circuito) throw new Error("Elegí un dirigente del circuito " + bono.circuito + ".");
   if (dirigente.cierre) throw new Error("La rendición del dirigente está cerrada.");
   return dirigente;
 }
@@ -220,7 +220,7 @@ export function rendir(datos, numero, tipo, receptor, { permiteSinAsignar = fals
     throw new Error("La devolución debe registrarse al dirigente asignado al cupón.");
   }
   const id = (tipo === "rendido" ? dirigenteEntregaId : idDevolucion) || bono.dirigenteId;
-  const dirigente = id ? dirigenteDeCupon(datos, bono, id) : null;
+  const dirigente = id ? dirigenteDeCupon(datos, bono, id, tipo === "devuelto") : null;
   if (bono.dirigenteId && bono.dirigenteId !== id) dirigenteDeCupon(datos, bono, bono.dirigenteId);
   const registro = { dirigenteId: dirigente?.id ?? null, estado: tipo, fecha: new Date().toISOString() };
   if (dirigente && registro.dirigenteId !== bono.dirigenteId) registro.dirigentePrevio = bono.dirigenteId ?? null;
@@ -257,7 +257,7 @@ export function corregirRendicion(datos, numero, tipo, receptor, operador, motiv
   if ((!dirigente && tipo === "pendiente") || (dirigente && tipo === "disponible" && !bono.asignadoEnDevolucion)) {
     throw new Error("El estado no coincide con la asignación del bono.");
   }
-  if (tipo === "rendido" && dirigenteEntregaId) dirigente = dirigenteDeCupon(datos, bono, dirigenteEntregaId);
+  if (tipo === "rendido" && dirigenteEntregaId) dirigente = dirigenteDeCupon(datos, bono, dirigenteEntregaId, false);
   const registro = { dirigenteId: dirigente?.id ?? null, estado: tipo, fecha: new Date().toISOString() };
   const cambioDirigente = registro.dirigenteId !== bono.dirigenteId;
   if (Object.hasOwn(bono, "dirigentePrevio")) registro.dirigentePrevio = bono.dirigentePrevio;
@@ -330,7 +330,8 @@ export function leerRespaldo(texto) {
     if (!/^[1-9]\d{0,3}$/.test(numero) || +numero > 7000 || !objeto(b) ||
         !["pendiente", "rendido", "devuelto"].includes(b.estado)) invalido();
     const sinAsignar = b.dirigenteId === null && b.estado !== "pendiente";
-    if (!sinAsignar && ficha(inicial(), +numero).circuito !== ids.get(b.dirigenteId)?.circuito) invalido();
+    if (!sinAsignar && !ids.has(b.dirigenteId)) invalido();
+    if (b.estado === "pendiente" && ficha(inicial(), +numero).circuito !== ids.get(b.dirigenteId).circuito) invalido();
     if (b.estado === "rendido" && (!objeto(b.receptor) ||
         !["nombre", "dni", "domicilio", "telefono", "entrego"].every((k) => cadena(b.receptor[k])))) invalido();
   }

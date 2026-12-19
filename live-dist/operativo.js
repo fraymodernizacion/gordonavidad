@@ -138,7 +138,7 @@ function elegirEntrega(d) {
 function mostrarResultados() {
   const elegido = dirigentesEntrega.some((d) => d.id === forms.talon.elements.entrego.value);
   const numero = Number(el("numero").value);
-  const circuito = Number.isInteger(numero) && numero >= 1 && numero <= 7000
+  const circuito = modoCarga === "devuelto" && !correccion && Number.isInteger(numero) && numero >= 1 && numero <= 7000
     ? ficha({ bonos: {} }, numero).circuito : null;
   coincidencias = buscarDirigentes(dirigentesEntrega, elegido ? "" : buscador.value)
     .filter((d) => !circuito || (d.circuito === circuito && !d.cierre));
@@ -338,8 +338,8 @@ function mostrarEstadisticas() {
     return h;
   };
   el("resumen-estadisticas").replaceChildren(
-    titulo("Por circuito"), tablaResumen(["Circuito", ...columnas, "Cargados sin asignar", "Devueltos sin asignar"], [...porCircuito, filaCircuito("Total", circuito, total)]),
-    titulo("Por dirigente"), porDirigente.length ? tablaResumen(["Dirigente", "Circuito", ...columnas], porDirigente)
+    titulo("Por circuito del cupón"), tablaResumen(["Circuito del cupón", ...columnas, "Cargados sin asignar", "Devueltos sin asignar"], [...porCircuito, filaCircuito("Total", circuito, total)]),
+    titulo("Por dirigente"), porDirigente.length ? tablaResumen(["Dirigente", "Circuito del dirigente", ...columnas], porDirigente)
       : mensajeVacio("No hay dirigentes registrados para este circuito."),
   );
   el("detalle-estadisticas").hidden = true;
