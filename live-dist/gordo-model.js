@@ -202,7 +202,14 @@ export function asignar(datos, dirigenteId, desde, hasta, confirmaReserva) {
   return registrar(datos, bonos, "Entrega de bonos", dirigente, [inicio, fin]);
 }
 
-export function rendir(datos, numero, tipo, receptor, { permiteSinAsignar = false, dirigenteDevolucionId } = {}) {
+function dirigenteDeCupon(datos, bono, id) {
+  const dirigente = datos.dirigentes.find((d) => d.id === id);
+  if (!dirigente || dirigente.circuito !== bono.circuito) throw new Error("Elegí un dirigente del circuito " + bono.circuito + ".");
+  if (dirigente.cierre) throw new Error("La rendición del dirigente está cerrada.");
+  return dirigente;
+}
+
+export function rendir(datos, numero, tipo, receptor, { permiteSinAsignar = false, dirigenteDevolucionId, dirigenteEntregaId } = {}) {
   numero = numeroDe(numero);
   if (tipo !== "rendido" && tipo !== "devuelto") throw new Error("Seleccioná un tipo de rendición válido.");
   const bono = ficha(datos, numero);
@@ -212,13 +219,11 @@ export function rendir(datos, numero, tipo, receptor, { permiteSinAsignar = fals
   if (idDevolucion && bono.dirigenteId && bono.dirigenteId !== idDevolucion) {
     throw new Error("La devolución debe registrarse al dirigente asignado al cupón.");
   }
-  const dirigente = datos.dirigentes.find((d) => d.id === (bono.dirigenteId ?? idDevolucion));
-  if (idDevolucion && dirigente?.circuito !== bono.circuito) {
-    throw new Error("Elegí un dirigente del circuito " + bono.circuito + ".");
-  }
-  if (dirigente?.cierre) throw new Error("La rendición del dirigente está cerrada.");
+  const id = (tipo === "rendido" ? dirigenteEntregaId : idDevolucion) || bono.dirigenteId;
+  const dirigente = id ? dirigenteDeCupon(datos, bono, id) : null;
+  if (bono.dirigenteId && bono.dirigenteId !== id) dirigenteDeCupon(datos, bono, bono.dirigenteId);
   const registro = { dirigenteId: dirigente?.id ?? null, estado: tipo, fecha: new Date().toISOString() };
-  if (sinAsignar && dirigente) registro.asignadoEnDevolucion = true;
+  if (dirigente && registro.dirigenteId !== bono.dirigenteId) registro.dirigentePrevio = bono.dirigenteId ?? null;
   if (tipo === "rendido") registro.receptor = validarReceptor(receptor, sinAsignar);
   return registrar(datos, { ...datos.bonos, [numero]: registro }, estados[tipo], dirigente || { nombre: "Sin asignar" }, [numero]);
 }
@@ -230,23 +235,39 @@ function identificacionOperador(operador, motivo) {
   return { operador: nombre, motivo: detalle };
 }
 
-export function corregirRendicion(datos, numero, tipo, receptor, operador, motivo) {
+export function corregirRendicion(datos, numero, tipo, receptor, operador, motivo, { dirigenteEntregaId, eliminar = false } = {}) {
   numero = numeroDe(numero);
   const bono = ficha(datos, numero);
   if (!["rendido", "devuelto"].includes(bono.estado)) throw new Error("El bono todavía no tiene una rendición registrada.");
   if (!["pendiente", "rendido", "devuelto", "disponible"].includes(tipo)) throw new Error("Seleccioná un estado válido.");
-  const dirigente = datos.dirigentes.find((d) => d.id === bono.dirigenteId);
+  let dirigente = datos.dirigentes.find((d) => d.id === bono.dirigenteId);
   if (dirigente?.cierre) throw new Error("Reabrí la rendición del dirigente antes de corregir un bono.");
   const auditoria = identificacionOperador(operador, motivo);
+  if (eliminar) {
+    const previo = Object.hasOwn(bono, "dirigentePrevio") ? bono.dirigentePrevio
+      : (bono.asignadoEnDevolucion ? null : bono.dirigenteId);
+    const asignado = previo ? dirigenteDeCupon(datos, bono, previo) : null;
+    const bonos = { ...datos.bonos };
+    if (asignado) bonos[numero] = { dirigenteId: asignado.id, estado: "pendiente" };
+    else delete bonos[numero];
+    return registrar(datos, bonos, "Eliminación de carga", dirigente || { nombre: "Sin asignar" }, [numero], {
+      ...auditoria, detalle: estados[bono.estado] + " → " + estados[asignado ? "pendiente" : "disponible"],
+    });
+  }
   if ((!dirigente && tipo === "pendiente") || (dirigente && tipo === "disponible" && !bono.asignadoEnDevolucion)) {
     throw new Error("El estado no coincide con la asignación del bono.");
   }
+  if (tipo === "rendido" && dirigenteEntregaId) dirigente = dirigenteDeCupon(datos, bono, dirigenteEntregaId);
   const registro = { dirigenteId: dirigente?.id ?? null, estado: tipo, fecha: new Date().toISOString() };
+  const cambioDirigente = registro.dirigenteId !== bono.dirigenteId;
+  if (Object.hasOwn(bono, "dirigentePrevio")) registro.dirigentePrevio = bono.dirigentePrevio;
+  else if (cambioDirigente) registro.dirigentePrevio = bono.asignadoEnDevolucion ? null : (bono.dirigenteId ?? null);
   if (bono.asignadoEnDevolucion) registro.asignadoEnDevolucion = true;
   if (tipo === "rendido") registro.receptor = validarReceptor(receptor, !dirigente);
   const camposCambiados = Object.keys(registro.receptor || {}).filter((key) => registro.receptor[key] !== bono.receptor?.[key]);
+  if (cambioDirigente) camposCambiados.push("dirigente");
   if (tipo === bono.estado && !camposCambiados.length) throw new Error("No hay cambios para guardar.");
-  const etiquetas = { nombre: "nombre", dni: "DNI", domicilio: "domicilio", telefono: "teléfono", entrego: "quién entregó el bono" };
+  const etiquetas = { nombre: "nombre", dni: "DNI", domicilio: "domicilio", telefono: "teléfono", entrego: "quién entregó el bono", dirigente: "dirigente asociado" };
   const cambio = tipo === bono.estado ? "Campos corregidos: " + camposCambiados.map((key) => etiquetas[key]).join(", ")
     : estados[bono.estado] + " → " + estados[tipo];
   const bonos = { ...datos.bonos, [numero]: registro };

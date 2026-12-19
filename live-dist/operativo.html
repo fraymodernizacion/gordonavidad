@@ -29,7 +29,7 @@
           <label>Número de cupón<input id="numero" name="numero" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" placeholder="0000" required autocomplete="off" aria-describedby="identidad"></label>
           <div id="identidad" role="status"></div>
         </div>
-        <label id="campo-estado-edicion" hidden>Acción<select id="estado-edicion"><option value="rendido">Guardar datos del talón</option><option value="devuelto">Marcar como devuelto</option><option value="revertir">Deshacer el registro</option></select></label>
+        <label id="campo-estado-edicion" hidden>Acción<select id="estado-edicion"><option value="rendido">Guardar datos del talón</option><option value="devuelto">Marcar como devuelto</option><option value="revertir">Eliminar carga</option></select></label>
         <fieldset id="campos-receptor" class="campos" aria-label="Datos del receptor">
           <label>Nombre y apellido<input name="nombre" maxlength="120" required autocomplete="off"></label>
           <label>DNI<input name="dni" inputmode="numeric" pattern="[0-9]{7,8}" maxlength="8" required autocomplete="off"></label>
@@ -92,6 +92,15 @@
         <button type="button" id="actualizar-estadisticas">Actualizar datos</button>
         <span id="hora-estadisticas" role="status"></span>
       </div>
+      <section class="historial-puesto">
+        <h2>Buscar cupones</h2>
+        <div class="filtros-estadisticas">
+          <label>Número, receptor o dirigente<input id="buscar-cupon-estadisticas" type="search" maxlength="160" autocomplete="off"></label>
+          <label>Estado<select id="estado-cupon-estadisticas"><option value="">Todos</option><option value="rendido">Cargado</option><option value="pendiente">Pendiente</option><option value="devuelto">Devuelto</option><option value="disponible">Disponible</option></select></label>
+        </div>
+        <div id="resultados-cupon-estadisticas"></div>
+        <section id="ficha-cupon-estadisticas" hidden></section>
+      </section>
       <div id="resumen-estadisticas"></div>
       <section id="detalle-estadisticas" hidden></section>
     </section>

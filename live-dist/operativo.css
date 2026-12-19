@@ -75,6 +75,9 @@ details { margin-top: 14px; } summary { cursor: pointer; }
 #corregir-ultima { margin-bottom: 10px; }
 .enlace-estadistica { min-height: 32px; padding: 3px 9px; background: var(--azul-claro); color: var(--azul-oscuro); text-decoration: underline; }
 #detalle-estadisticas .tabla-desplazable { max-height: 360px; }
+#buscar-cupon-estadisticas { width: min(100%, 420px); }
+#resultados-cupon-estadisticas .tabla-desplazable { max-height: 320px; }
+#ficha-cupon-estadisticas { margin: 16px 0; padding-top: 14px; border-top: 1px solid var(--linea); }
 .historial-cabecera, .buscar-edicion { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
 .historial-cabecera { justify-content: space-between; margin-bottom: 12px; }
 .historial-cabecera h2 { margin: 0; }

@@ -25,11 +25,12 @@ function mostrarModo() {
   campos.hidden = campos.disabled = devolucion;
   el("etiqueta-entrego").textContent = devolucion ? "Dirigente que devuelve (opcional)" : "Entregó el número";
   buscador.closest(".selector-entrega").hidden = Boolean(correccion && devolucion);
+  buscador.disabled = Boolean(correccion && devolucion);
   el("numero").readOnly = Boolean(correccion);
   el("campo-motivo").hidden = !correccion;
   el("campo-estado-edicion").hidden = !correccion;
   forms.talon.elements.motivo.disabled = !correccion;
-  el("guardar-cupon").textContent = correccion ? "Guardar corrección"
+  el("guardar-cupon").textContent = correccion ? (el("estado-edicion").value === "revertir" ? "Eliminar carga" : "Guardar corrección")
     : (devolucion ? "Registrar devolución" : "Guardar cupón");
   document.querySelectorAll("[data-modo-carga]").forEach((b) => {
     b.setAttribute("aria-pressed", String(b.dataset.modoCarga === modoCarga));
@@ -134,7 +135,7 @@ function elegirEntrega(d) {
 function mostrarResultados() {
   const elegido = dirigentesEntrega.some((d) => d.id === forms.talon.elements.entrego.value);
   const numero = Number(el("numero").value);
-  const circuito = modoCarga === "devuelto" && Number.isInteger(numero) && numero >= 1 && numero <= 7000
+  const circuito = Number.isInteger(numero) && numero >= 1 && numero <= 7000
     ? ficha({ bonos: {} }, numero).circuito : null;
   coincidencias = buscarDirigentes(dirigentesEntrega, elegido ? "" : buscador.value)
     .filter((d) => !circuito || (d.circuito === circuito && !d.cierre));
@@ -250,7 +251,8 @@ function mostrarHistorial(datos) {
   const dirigentes = new Map(datos.dirigentes.map((d) => [d.id, d.nombre]));
   const filas = historialPuesto.map((r) => {
     const bono = datos.bonos[r.numero];
-    const receptor = bono?.estado === "rendido" && r.estado !== "Revertido" ? bono.receptor : null;
+    const eliminado = r.estado === "Revertido" || r.estado === "Eliminado";
+    const receptor = bono?.estado === "rendido" && !eliminado ? bono.receptor : null;
     const editar = document.createElement("button");
     editar.type = "button";
     editar.className = "enlace-estadistica";
@@ -264,9 +266,9 @@ function mostrarHistorial(datos) {
     });
     return [fechaHora.format(new Date(r.fecha)), folio(r.numero), r.circuito, receptor?.nombre || "—",
       receptor?.dni || "—", receptor?.domicilio || "—", receptor?.telefono || "—",
-      r.estado === "Revertido" ? "—" : dirigentes.get(bono?.dirigenteId) || "Sin asignar",
+      eliminado ? "—" : dirigentes.get(bono?.dirigenteId) || "Sin asignar",
       receptor?.entrego || r.entrego || "—", r.estado || "Cargado",
-      r.estado === "Revertido" ? "—" : editar];
+      eliminado ? "—" : editar];
   });
   el("historial-puesto").replaceChildren(filas.length ?
     tablaResumen(["Fecha y hora", "Cupón", "Circuito", "Nombre y apellido", "DNI", "Domicilio", "Teléfono",
@@ -339,7 +341,80 @@ function mostrarEstadisticas() {
       : mensajeVacio("No hay dirigentes registrados para este circuito."),
   );
   el("detalle-estadisticas").hidden = true;
+  buscarCuponesEstadisticas();
 }
+
+const nombreEstado = { rendido: "Cargado", devuelto: "Devuelto", pendiente: "Pendiente", disponible: "Disponible" };
+const normalizarBusqueda = (texto) => String(texto ?? "").toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "").trim();
+
+function fichaEstadisticas(bono, dirigente) {
+  const panel = el("ficha-cupon-estadisticas");
+  const titulo = document.createElement("h2");
+  titulo.tabIndex = -1;
+  titulo.textContent = "Cupón " + folio(bono.numero);
+  const r = bono.receptor;
+  const persona = [
+    ["Estado", nombreEstado[bono.estado]], ["Circuito", bono.circuito],
+    ["Origen", bono.reserva ? "Reserva" : "Primera entrega"], ["Dirigente", dirigente?.nombre || "Sin asignar"],
+    ["Entregó el número", r?.entrego], ["Receptor", r?.nombre], ["DNI", r?.dni],
+    ["Domicilio", r?.domicilio], ["Teléfono", r?.telefono], ["Cargó", bono.operadorCarga],
+    ["Fecha del registro", bono.fecha ? new Date(bono.fecha).toLocaleString("es-AR") : ""],
+  ];
+  const movimientos = datosEstadisticas.movimientos.filter((m) => m.accion === "Entrega de bonos"
+    ? bono.numero >= m.numeros[0] && bono.numero <= (m.numeros[1] ?? m.numeros[0])
+    : m.numeros.includes(bono.numero));
+  const h = document.createElement("h3");
+  h.textContent = "Movimientos del cupón";
+  panel.replaceChildren(titulo, tablaResumen(["Dato", "Valor"], persona.map(([k, v]) => [k, v || "—"])), h,
+    movimientos.length ? tablaResumen(["Fecha y hora", "Movimiento", "Dirigente", "Operador", "Detalle y motivo"],
+      movimientos.map((m) => [new Date(m.fecha).toLocaleString("es-AR"), m.accion, m.dirigente, m.operador || "—",
+        [m.detalle, m.motivo].filter(Boolean).join(" · ") || "—"])) : mensajeVacio("Todavía no hay movimientos."));
+  panel.hidden = false;
+  titulo.focus();
+}
+
+function buscarCuponesEstadisticas() {
+  if (!datosEstadisticas) return;
+  const consulta = normalizarBusqueda(el("buscar-cupon-estadisticas").value);
+  const estado = el("estado-cupon-estadisticas").value;
+  const circuito = el("estadisticas-circuito").value;
+  const panel = el("resultados-cupon-estadisticas");
+  el("ficha-cupon-estadisticas").hidden = true;
+  if (!consulta && !estado) {
+    panel.replaceChildren(mensajeVacio("Ingresá un número, un nombre o un DNI para buscar."));
+    return;
+  }
+  const porId = new Map(datosEstadisticas.dirigentes.map((d) => [d.id, d]));
+  const exacto = /^\d{1,4}$/.test(consulta) && +consulta >= 1 && +consulta <= 7000;
+  const dni = consulta.replace(/[.\s]/g, "");
+  const numeros = estado === "disponible" ? Array.from({ length: 7000 }, (_, i) => i + 1)
+    : [...new Set([...Object.keys(datosEstadisticas.bonos).map(Number), ...(exacto ? [+consulta] : [])])];
+  const encontrados = [];
+  for (const n of numeros) {
+    const bono = ficha(datosEstadisticas, n);
+    if ((estado && bono.estado !== estado) || (circuito && bono.circuito !== circuito)) continue;
+    const dirigente = porId.get(bono.dirigenteId);
+    const r = bono.receptor;
+    const coincide = !consulta || (exacto && n === +consulta) ||
+      (!exacto && [r?.nombre, r?.entrego, dirigente?.nombre].some((s) => normalizarBusqueda(s).includes(consulta))) ||
+      (/^\d{7,8}$/.test(dni) && [r?.dni, dirigente?.dni].some((s) => String(s ?? "").replace(/[.\s]/g, "") === dni));
+    if (coincide) encontrados.push({ bono, dirigente });
+  }
+  const filas = encontrados.slice(0, 50).map(({ bono, dirigente }) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "enlace-estadistica";
+    b.textContent = folio(bono.numero);
+    b.setAttribute("aria-label", "Ver cupón " + folio(bono.numero));
+    b.addEventListener("click", () => fichaEstadisticas(bono, dirigente));
+    return [b, bono.circuito, nombreEstado[bono.estado], bono.receptor?.nombre || "—", dirigente?.nombre || "Sin asignar"];
+  });
+  panel.replaceChildren(mensajeVacio(encontrados.length + " resultados" + (encontrados.length > 50 ? " · se muestran los primeros 50" : "")));
+  if (filas.length) panel.append(tablaResumen(["Cupón", "Circuito", "Estado", "Receptor", "Dirigente"], filas));
+}
+
+el("buscar-cupon-estadisticas").addEventListener("input", buscarCuponesEstadisticas);
+el("estado-cupon-estadisticas").addEventListener("change", buscarCuponesEstadisticas);
 
 function mostrarDetalleEstadisticas(etiqueta, { circuito, dirigenteId, estado, sinAsignar }) {
   const panel = el("detalle-estadisticas");
@@ -523,6 +598,7 @@ document.addEventListener("submit", async (evento) => {
         const accion = edicion ? el("estado-edicion").value : modoCarga;
         const devolucion = accion === "devuelto";
         const revertir = accion === "revertir";
+        if (revertir && !confirm("¿Eliminar la carga del cupón " + folio(numero) + "? El movimiento quedará registrado.")) break;
         const solicitud = solicitudCarga ||= Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");
         const guardado = await guardar((datos) => {
           const previo = ficha(datos, numero);
@@ -530,10 +606,12 @@ document.addEventListener("submit", async (evento) => {
           if (edicion) {
             if (JSON.stringify(previo) !== edicion.snapshot) throw new Error("La carga cambió en otro puesto. Volvé a abrir el cupón antes de editar.");
             const quien = v.entrego ? datos.dirigentes.find((d) => d.id === v.entrego) : null;
+            if (v.entrego && !quien) throw new Error("Seleccioná un dirigente registrado.");
             const asignado = datos.dirigentes.find((d) => d.id === previo.dirigenteId);
             const siguiente = corregirRendicion(datos, numero,
-              revertir ? (previo.dirigenteId && !previo.asignadoEnDevolucion ? "pendiente" : "disponible") : accion,
-              { ...v, entrego: quien?.nombre ?? previo.receptor?.entrego ?? asignado?.nombre }, operador, v.motivo);
+              revertir ? "disponible" : accion,
+              { ...v, entrego: quien?.nombre ?? previo.receptor?.entrego ?? asignado?.nombre }, operador, v.motivo,
+              { eliminar: revertir, dirigenteEntregaId: quien?.id });
             siguiente.movimientos[0].solicitudCarga = solicitud;
             if (!revertir) Object.assign(siguiente.bonos[numero], {
               solicitudCarga: solicitud, operadorCarga: previo.operadorCarga, entregoId: quien?.id ?? previo.entregoId,
@@ -545,7 +623,7 @@ document.addEventListener("submit", async (evento) => {
           if (!devolucion && v.entrego && !entrego) throw new Error("Seleccioná un dirigente registrado en «Entregó el número».");
           const siguiente = rendir(datos, numero, devolucion ? "devuelto" : "rendido",
             devolucion ? null : { ...v, entrego: entrego?.nombre || "" },
-            { permiteSinAsignar: true, dirigenteDevolucionId: devolucion ? v.entrego : null });
+            { permiteSinAsignar: true, dirigenteDevolucionId: devolucion ? v.entrego : null, dirigenteEntregaId: entrego?.id });
           siguiente.bonos[numero].operadorCarga = operador;
           siguiente.bonos[numero].solicitudCarga = solicitud;
           if (entrego) siguiente.bonos[numero].entregoId = entrego.id;
@@ -556,13 +634,13 @@ document.addEventListener("submit", async (evento) => {
         const registro = ficha(guardado, numero);
         const entrada = { numero, fecha: revertir ? new Date().toISOString() : registro.fecha, circuito: registro.circuito,
           entrego: registro.receptor?.entrego || guardado.dirigentes.find((d) => d.id === registro.dirigenteId)?.nombre || "—",
-          estado: revertir ? "Revertido" : devolucion ? "Devuelto" : edicion ? "Corregido" : "Cargado", solicitud };
+          estado: revertir ? "Eliminado" : devolucion ? "Devuelto" : edicion ? "Corregido" : "Cargado", solicitud };
         if (edicion) historialPuesto = historialPuesto.filter((r) => r.numero !== numero);
         historialPuesto.unshift(entrada);
         try { sessionStorage.setItem(historialClave(), JSON.stringify(historialPuesto)); } catch {}
         mostrarHistorial(guardado);
         reiniciarCarga();
-        avisar("Cupón " + folio(numero) + (edicion ? (revertir ? " · registro revertido." : " · corrección guardada.")
+        avisar("Cupón " + folio(numero) + (edicion ? (revertir ? " · carga eliminada. Movimiento registrado." : " · corrección guardada.")
           : (devolucion ? " registrado como devuelto." : " guardado. Listo para el siguiente.")));
         break;
       }
