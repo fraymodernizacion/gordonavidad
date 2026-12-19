@@ -352,19 +352,52 @@ function fichaEstadisticas(bono, dirigente) {
   titulo.tabIndex = -1;
   titulo.textContent = "Cupón " + folio(bono.numero);
   const r = bono.receptor;
-  const persona = [
-    ["Estado", nombreEstado[bono.estado]], ["Circuito", bono.circuito],
-    ["Origen", bono.reserva ? "Reserva" : "Primera entrega"], ["Dirigente", dirigente?.nombre || "Sin asignar"],
-    ["Receptor", r?.nombre], ["DNI", r?.dni],
-    ["Domicilio", r?.domicilio], ["Teléfono", r?.telefono], ["Cargó", bono.operadorCarga],
-    ["Fecha del registro", bono.fecha ? new Date(bono.fecha).toLocaleString("es-AR") : ""],
-  ];
+  const cupon = document.createElement("div");
+  cupon.className = "cupon-visual";
+  const talon = document.createElement("div");
+  talon.className = "cupon-talon";
+  const encabezado = document.createElement("div");
+  encabezado.className = "cupon-encabezado";
+  const marca = document.createElement("span");
+  marca.textContent = "Gran Gordo de Navidad";
+  const identificacion = document.createElement("div");
+  identificacion.className = "cupon-identificacion";
+  const circuito = document.createElement("strong");
+  circuito.textContent = "Circuito " + bono.circuito;
+  titulo.textContent = "N.º " + folio(bono.numero);
+  identificacion.append(circuito, titulo);
+  encabezado.append(marca, identificacion);
+  const campos = document.createElement("dl");
+  campos.className = "cupon-datos";
+  for (const [etiqueta, valor] of [
+    ["Nombre y apellido", r?.nombre], ["DNI", r?.dni], ["Domicilio", r?.domicilio],
+    ["Teléfono de contacto", r?.telefono], ["Dirigente", dirigente?.nombre || "Sin asignar"],
+  ]) {
+    const fila = document.createElement("div");
+    const dt = document.createElement("dt");
+    dt.textContent = etiqueta;
+    const dd = document.createElement("dd");
+    dd.textContent = valor || "—";
+    fila.append(dt, dd);
+    campos.append(fila);
+  }
+  talon.append(encabezado, campos);
+  const arte = document.createElement("img");
+  arte.src = "/cupon-arte.webp";
+  arte.alt = "Arte del cupón impreso del Gran Gordo de Navidad";
+  arte.width = 991;
+  arte.height = 1086;
+  cupon.append(talon, arte);
+  const estado = mensajeVacio([nombreEstado[bono.estado], bono.reserva ? "Reserva" : "Primera entrega",
+    bono.operadorCarga ? "Cargó " + bono.operadorCarga : "",
+    bono.fecha ? new Date(bono.fecha).toLocaleString("es-AR") : ""].filter(Boolean).join(" · "));
+  estado.className = "cupon-estado";
   const movimientos = datosEstadisticas.movimientos.filter((m) => m.accion === "Entrega de bonos"
     ? bono.numero >= m.numeros[0] && bono.numero <= (m.numeros[1] ?? m.numeros[0])
     : m.numeros.includes(bono.numero));
   const h = document.createElement("h3");
   h.textContent = "Movimientos del cupón";
-  panel.replaceChildren(titulo, tablaResumen(["Dato", "Valor"], persona.map(([k, v]) => [k, v || "—"])), h,
+  panel.replaceChildren(cupon, estado, h,
     movimientos.length ? tablaResumen(["Fecha y hora", "Movimiento", "Dirigente", "Operador", "Detalle y motivo"],
       movimientos.map((m) => [new Date(m.fecha).toLocaleString("es-AR"), m.accion, m.dirigente, m.operador || "—",
         [m.detalle, m.motivo].filter(Boolean).join(" · ") || "—"])) : mensajeVacio("Todavía no hay movimientos."));

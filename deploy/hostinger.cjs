@@ -23,6 +23,7 @@ app.use(express.json({ limit: "15mb" }));
 const assets = {
   "/": "operativo.html", "/gordo.html": "operativo.html",
   "/operativo.js": "operativo.js", "/operativo.css": "operativo.css", "/gordo-model.js": "gordo-model.js",
+  "/cupon-arte.webp": "cupon-arte.webp",
 };
 for (const [url, file] of Object.entries(assets)) {
   app.get(url, (_req, res) => res.sendFile(path.resolve(__dirname, "../live-dist", file)));

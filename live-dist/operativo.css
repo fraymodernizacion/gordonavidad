@@ -78,6 +78,21 @@ details { margin-top: 14px; } summary { cursor: pointer; }
 #buscar-cupon-estadisticas { width: min(100%, 420px); }
 #resultados-cupon-estadisticas .tabla-desplazable { max-height: 320px; }
 #ficha-cupon-estadisticas { margin: 16px 0; padding-top: 14px; border-top: 1px solid var(--linea); }
+.cupon-visual { display: grid; grid-template-columns: minmax(260px, .85fr) minmax(0, 1fr); align-items: center; max-width: 970px; background: #fff; border: 1px solid #a7c6ec; border-radius: 8px; overflow: hidden; }
+.cupon-talon { align-self: stretch; min-width: 0; padding: 18px; background: #f0f8fe; border-right: 2px dashed #255c9f; color: #102952; }
+.cupon-encabezado > span { display: block; font-weight: 800; text-transform: uppercase; }
+.cupon-identificacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 16px; }
+.cupon-identificacion strong { padding: 7px 10px; background: #bce9fb; border-radius: 5px; }
+.cupon-identificacion h2 { margin: 0; font-size: 1.65rem; font-variant-numeric: tabular-nums; }
+.cupon-datos { display: grid; gap: 9px; margin: 0; }
+.cupon-datos dt { margin-bottom: 3px; font-weight: 750; font-size: .85rem; }
+.cupon-datos dd { margin: 0; padding: 7px 9px; min-height: 38px; border: 1px solid #2b73c1; border-radius: 6px; background: #fff; font-size: 1.04rem; overflow-wrap: anywhere; }
+.cupon-visual img { display: block; width: 100%; height: auto; }
+.cupon-estado { font-size: .9rem; font-weight: 600; }
+@media (max-width: 650px) {
+  .cupon-visual { grid-template-columns: minmax(0, 1fr); }
+  .cupon-talon { border-right: 0; border-bottom: 2px dashed #255c9f; }
+}
 .historial-cabecera, .buscar-edicion { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
 .historial-cabecera { justify-content: space-between; margin-bottom: 12px; }
 .historial-cabecera h2 { margin: 0; }

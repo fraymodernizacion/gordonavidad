@@ -15,6 +15,7 @@ ASSETS = {
     "/operativo.js": ("operativo.js", "text/javascript"),
     "/operativo.css": ("operativo.css", "text/css"),
     "/gordo-model.js": ("gordo-model.js", "text/javascript"),
+    "/cupon-arte.webp": ("cupon-arte.webp", "image/webp"),
 }
 
 
@@ -29,7 +30,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_bytes(self, status, content_type, payload):
         self.send_response(status)
-        self.send_header("Content-Type", content_type + "; charset=utf-8")
+        self.send_header("Content-Type", content_type if content_type.startswith("image/") else content_type + "; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
