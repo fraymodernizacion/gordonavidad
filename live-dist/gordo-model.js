@@ -224,7 +224,7 @@ export function rendir(datos, numero, tipo, receptor, { permiteSinAsignar = fals
   if (bono.dirigenteId && bono.dirigenteId !== id) dirigenteDeCupon(datos, bono, bono.dirigenteId);
   const registro = { dirigenteId: dirigente?.id ?? null, estado: tipo, fecha: new Date().toISOString() };
   if (dirigente && registro.dirigenteId !== bono.dirigenteId) registro.dirigentePrevio = bono.dirigenteId ?? null;
-  if (tipo === "rendido") registro.receptor = validarReceptor(receptor, sinAsignar);
+  if (tipo === "rendido") registro.receptor = validarReceptor(dirigente ? { ...receptor, entrego: dirigente.nombre } : receptor, sinAsignar);
   return registrar(datos, { ...datos.bonos, [numero]: registro }, estados[tipo], dirigente || { nombre: "Sin asignar" }, [numero]);
 }
 
@@ -263,11 +263,11 @@ export function corregirRendicion(datos, numero, tipo, receptor, operador, motiv
   if (Object.hasOwn(bono, "dirigentePrevio")) registro.dirigentePrevio = bono.dirigentePrevio;
   else if (cambioDirigente) registro.dirigentePrevio = bono.asignadoEnDevolucion ? null : (bono.dirigenteId ?? null);
   if (bono.asignadoEnDevolucion) registro.asignadoEnDevolucion = true;
-  if (tipo === "rendido") registro.receptor = validarReceptor(receptor, !dirigente);
+  if (tipo === "rendido") registro.receptor = validarReceptor(dirigente ? { ...receptor, entrego: dirigente.nombre } : receptor, !dirigente);
   const camposCambiados = Object.keys(registro.receptor || {}).filter((key) => registro.receptor[key] !== bono.receptor?.[key]);
   if (cambioDirigente) camposCambiados.push("dirigente");
   if (tipo === bono.estado && !camposCambiados.length) throw new Error("No hay cambios para guardar.");
-  const etiquetas = { nombre: "nombre", dni: "DNI", domicilio: "domicilio", telefono: "teléfono", entrego: "quién entregó el bono", dirigente: "dirigente asociado" };
+  const etiquetas = { nombre: "nombre", dni: "DNI", domicilio: "domicilio", telefono: "teléfono", entrego: "dirigente", dirigente: "dirigente" };
   const cambio = tipo === bono.estado ? "Campos corregidos: " + camposCambiados.map((key) => etiquetas[key]).join(", ")
     : estados[bono.estado] + " → " + estados[tipo];
   const bonos = { ...datos.bonos, [numero]: registro };

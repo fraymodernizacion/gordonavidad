@@ -23,7 +23,7 @@ function mostrarModo() {
     : devolucion ? "Devoluciones rápidas" : "Cargar cupón";
   const campos = el("campos-receptor");
   campos.hidden = campos.disabled = devolucion;
-  el("etiqueta-entrego").textContent = devolucion ? "Dirigente que devuelve (opcional)" : "Entregó el número";
+  el("etiqueta-entrego").textContent = "Dirigente";
   buscador.closest(".selector-entrega").hidden = Boolean(correccion && devolucion);
   buscador.disabled = Boolean(correccion && devolucion);
   el("numero").readOnly = Boolean(correccion);
@@ -267,12 +267,12 @@ function mostrarHistorial(datos) {
     return [fechaHora.format(new Date(r.fecha)), folio(r.numero), r.circuito, receptor?.nombre || "—",
       receptor?.dni || "—", receptor?.domicilio || "—", receptor?.telefono || "—",
       eliminado ? "—" : dirigentes.get(bono?.dirigenteId) || "Sin asignar",
-      receptor?.entrego || r.entrego || "—", r.estado || "Cargado",
+      r.estado || "Cargado",
       eliminado ? "—" : editar];
   });
   el("historial-puesto").replaceChildren(filas.length ?
     tablaResumen(["Fecha y hora", "Cupón", "Circuito", "Nombre y apellido", "DNI", "Domicilio", "Teléfono",
-      "Dirigente asignado", "Entregó el número", "Estado", "Acción"], filas) : mensajeVacio("Todavía no guardaste cupones en este puesto."));
+      "Dirigente", "Estado", "Acción"], filas) : mensajeVacio("Todavía no guardaste cupones en este puesto."));
 }
 
 async function abrirEdicion(numero) {
@@ -289,8 +289,7 @@ async function abrirEdicion(numero) {
     if (bono.receptor) {
       for (const k of ["nombre", "dni", "domicilio", "telefono"]) forms.talon.elements[k].value = bono.receptor[k];
       actualizarDirigentes(datos);
-      elegirEntrega(dirigentesEntrega.find((d) => d.id === bono.entregoId) ||
-        dirigentesEntrega.find((d) => d.nombre === bono.receptor.entrego));
+      elegirEntrega(dirigentesEntrega.find((d) => d.id === bono.dirigenteId));
     }
     mostrarModo();
     el("identidad").textContent = "Corrección · " + bono.circuito;
@@ -356,7 +355,7 @@ function fichaEstadisticas(bono, dirigente) {
   const persona = [
     ["Estado", nombreEstado[bono.estado]], ["Circuito", bono.circuito],
     ["Origen", bono.reserva ? "Reserva" : "Primera entrega"], ["Dirigente", dirigente?.nombre || "Sin asignar"],
-    ["Entregó el número", r?.entrego], ["Receptor", r?.nombre], ["DNI", r?.dni],
+    ["Receptor", r?.nombre], ["DNI", r?.dni],
     ["Domicilio", r?.domicilio], ["Teléfono", r?.telefono], ["Cargó", bono.operadorCarga],
     ["Fecha del registro", bono.fecha ? new Date(bono.fecha).toLocaleString("es-AR") : ""],
   ];
@@ -396,7 +395,7 @@ function buscarCuponesEstadisticas() {
     const dirigente = porId.get(bono.dirigenteId);
     const r = bono.receptor;
     const coincide = !consulta || (exacto && n === +consulta) ||
-      (!exacto && [r?.nombre, r?.entrego, dirigente?.nombre].some((s) => normalizarBusqueda(s).includes(consulta))) ||
+      (!exacto && [r?.nombre, dirigente?.nombre].some((s) => normalizarBusqueda(s).includes(consulta))) ||
       (/^\d{7,8}$/.test(dni) && [r?.dni, dirigente?.dni].some((s) => String(s ?? "").replace(/[.\s]/g, "") === dni));
     if (coincide) encontrados.push({ bono, dirigente });
   }
@@ -614,26 +613,24 @@ document.addEventListener("submit", async (evento) => {
               { eliminar: revertir, dirigenteEntregaId: quien?.id });
             siguiente.movimientos[0].solicitudCarga = solicitud;
             if (!revertir) Object.assign(siguiente.bonos[numero], {
-              solicitudCarga: solicitud, operadorCarga: previo.operadorCarga, entregoId: quien?.id ?? previo.entregoId,
+              solicitudCarga: solicitud, operadorCarga: previo.operadorCarga,
             });
             return siguiente;
           }
           const dirigente = verificarCupon(datos, numero);
           const entrego = !devolucion && v.entrego ? datos.dirigentes.find((d) => d.id === v.entrego) : dirigente;
-          if (!devolucion && v.entrego && !entrego) throw new Error("Seleccioná un dirigente registrado en «Entregó el número».");
+          if (!devolucion && v.entrego && !entrego) throw new Error("Seleccioná un dirigente registrado.");
           const siguiente = rendir(datos, numero, devolucion ? "devuelto" : "rendido",
             devolucion ? null : { ...v, entrego: entrego?.nombre || "" },
             { permiteSinAsignar: true, dirigenteDevolucionId: devolucion ? v.entrego : null, dirigenteEntregaId: entrego?.id });
           siguiente.bonos[numero].operadorCarga = operador;
           siguiente.bonos[numero].solicitudCarga = solicitud;
-          if (entrego) siguiente.bonos[numero].entregoId = entrego.id;
           siguiente.movimientos[0].operador = operador;
           siguiente.movimientos[0].solicitudCarga = solicitud;
           return siguiente;
         });
         const registro = ficha(guardado, numero);
         const entrada = { numero, fecha: revertir ? new Date().toISOString() : registro.fecha, circuito: registro.circuito,
-          entrego: registro.receptor?.entrego || guardado.dirigentes.find((d) => d.id === registro.dirigenteId)?.nombre || "—",
           estado: revertir ? "Eliminado" : devolucion ? "Devuelto" : edicion ? "Corregido" : "Cargado", solicitud };
         if (edicion) historialPuesto = historialPuesto.filter((r) => r.numero !== numero);
         historialPuesto.unshift(entrada);
