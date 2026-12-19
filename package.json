@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node deploy/hostinger.cjs",
     "dev": "vite",
-    "build": "vite build",
+    "build": "node --check deploy/hostinger.cjs && node --check live-dist/operativo.js && node --check live-dist/gordo-model.js",
+    "build:bingo": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
