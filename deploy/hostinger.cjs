@@ -10,6 +10,7 @@ if (!DATABASE_URL || !GORDO_WEB_PASSWORD || GORDO_WEB_PASSWORD.length < 16) {
 const pool = mysql.createPool(DATABASE_URL);
 const app = express();
 app.disable("x-powered-by");
+app.get("/favicon.ico", (_req, res) => res.status(204).end());
 const expected = Buffer.from("Basic " + Buffer.from("operativo:" + GORDO_WEB_PASSWORD).toString("base64"));
 app.use((req, res, next) => {
   res.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY" });

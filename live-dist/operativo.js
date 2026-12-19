@@ -65,6 +65,9 @@ async function api(ruta, payload = {}) {
     body: JSON.stringify({ ...payload, operador }),
   }); } catch { throw new Error("No hay conexión con la base. Los datos siguen en el formulario. Volvé a intentar."); }
   if (respuesta.status === 409) return null;
+  if (respuesta.status === 401) {
+    throw new Error("El sitio rechazó el acceso. Recargá la página e ingresá el usuario operativo y su contraseña.");
+  }
   const resultado = await respuesta.json();
   if (!respuesta.ok) throw new Error(resultado.error);
   return resultado;
