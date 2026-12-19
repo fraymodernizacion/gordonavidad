@@ -68,6 +68,12 @@ async function api(ruta, payload = {}) {
   if (respuesta.status === 401) {
     throw new Error("El sitio rechazó el acceso. Recargá la página e ingresá el usuario operativo y su contraseña.");
   }
+  if (respuesta.status === 403) {
+    throw new Error("El alojamiento bloqueó la solicitud (403). No cierres el formulario y volvé a intentar.");
+  }
+  if (!respuesta.headers.get("content-type")?.includes("application/json")) {
+    throw new Error("El alojamiento devolvió una respuesta inesperada. No cierres el formulario y volvé a intentar.");
+  }
   const resultado = await respuesta.json();
   if (!respuesta.ok) throw new Error(resultado.error);
   return resultado;

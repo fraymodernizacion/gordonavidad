@@ -8,34 +8,42 @@ if (!DATABASE_URL || !GORDO_WEB_PASSWORD || GORDO_WEB_PASSWORD.length < 16) {
   throw new Error("Configurá DATABASE_URL y GORDO_WEB_PASSWORD (mínimo 16 caracteres).");
 }
 const pool = mysql.createPool(DATABASE_URL);
+let inicializacionDb;
 const app = express();
 app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY" });
+  next();
+});
 app.get("/favicon.ico", (_req, res) => res.status(204).end());
+const assets = ["operativo.js", "operativo.css", "gordo-model.js", "cupon-arte.webp"];
+for (const file of assets) {
+  app.get("/" + file, (_req, res) => res.sendFile(path.resolve(__dirname, "../live-dist", file)));
+}
+
 const expected = Buffer.from("Basic " + Buffer.from("operativo:" + GORDO_WEB_PASSWORD).toString("base64"));
 app.use((req, res, next) => {
-  res.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY" });
   const actual = Buffer.from(req.get("authorization") || "");
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
     return res.status(401).set("WWW-Authenticate", 'Basic realm="Operativo"').send("Acceso restringido.");
   }
   next();
 });
-app.use(express.json({ limit: "15mb" }));
-const assets = {
-  "/": "operativo.html", "/gordo.html": "operativo.html",
-  "/operativo.js": "operativo.js", "/operativo.css": "operativo.css", "/gordo-model.js": "gordo-model.js",
-  "/cupon-arte.webp": "cupon-arte.webp",
-};
-for (const [url, file] of Object.entries(assets)) {
-  app.get(url, (_req, res) => res.sendFile(path.resolve(__dirname, "../live-dist", file)));
-}
+app.get(["/", "/gordo.html"], (_req, res) => res.sendFile(path.resolve(__dirname, "../live-dist/operativo.html")));
 
-app.use("/api", (req, res, next) => {
+app.use("/api", express.json({ limit: "15mb" }), async (req, res, next) => {
   const operador = req.body?.operador;
   if (typeof operador !== "string" || operador.length > 120 ||
       !/^\p{L}[\p{L}\p{M} .’'-]* \p{L}[\p{L}\p{M} .’'-]*$/u.test(operador.trim())) {
     return res.status(400).json({ error: "Ingresá tu nombre y apellido." });
   }
+  // Warm starts reuse the same setup; a transient failure can be retried.
+  inicializacionDb ??= prepararDb().catch((error) => {
+    inicializacionDb = undefined;
+    console.error("No se pudo preparar la base del operativo:", error.code || error.name);
+    throw error;
+  });
+  await inicializacionDb;
   next();
 });
 app.post("/api/estado", async (_req, res) => {
@@ -66,14 +74,10 @@ app.use((error, _req, res, _next) => {
   res.status(status).json({ error: "No se pudo procesar la solicitud." });
 });
 
-async function iniciar() {
+async function prepararDb() {
   await pool.execute("CREATE TABLE IF NOT EXISTS gordo_operativo (id TINYINT PRIMARY KEY, version INT UNSIGNED NOT NULL, datos LONGTEXT NOT NULL) CHARACTER SET utf8mb4");
   await pool.execute("INSERT IGNORE INTO gordo_operativo VALUES (1, 0, ?)", [
     JSON.stringify({ dirigentes: [], bonos: {}, movimientos: [] }),
   ]);
-  app.listen(Number(PORT), "0.0.0.0");
 }
-iniciar().catch((error) => {
-  console.error("No se pudo iniciar el operativo:", error.code || error.name);
-  process.exit(1);
-});
+app.listen(Number(PORT), "0.0.0.0");
